@@ -420,6 +420,18 @@ textarea {
   align-items: center;
 }
 
+.item-meta label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.clear-date {
+  color: var(--text-tertiary);
+  font-size: 13px;
+  padding: 2px 6px;
+}
+
 .item-meta.overdue {
   color: var(--c-red);
 }

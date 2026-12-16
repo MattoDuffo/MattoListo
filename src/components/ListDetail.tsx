@@ -398,6 +398,7 @@ export function ListDetail({
               setSwipeId((prev) => (open ? item.id : prev === item.id ? null : prev))
             }
             onExpand={() => setExpandedId(item.id)}
+            onCollapse={() => setExpandedId((prev) => (prev === item.id ? null : prev))}
             onEnter={() => addInput.current?.focus()}
             dragging={dragId === item.id}
             onDragStart={(e) => startDrag(item.id, e)}
