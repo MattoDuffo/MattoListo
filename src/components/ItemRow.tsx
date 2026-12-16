@@ -15,6 +15,7 @@ interface Props {
   swipeOpen: boolean;
   onSwipeOpen: (open: boolean) => void;
   onExpand: () => void;
+  onCollapse: () => void;
   onEnter: () => void;
   dragging: boolean;
   onDragStart: (e: PointerEvent) => void;
@@ -34,6 +35,7 @@ export function ItemRow({
   swipeOpen,
   onSwipeOpen,
   onExpand,
+  onCollapse,
   onEnter,
   dragging,
   onDragStart,
@@ -133,7 +135,9 @@ export function ItemRow({
   };
 
   const overdue = !item.done && item.dueAt !== null && item.dueAt.slice(0, 10) < today;
-  const showNotes = expanded || item.notes.length > 0;
+  // Notes and the date only stay on screen when they hold something; while
+  // the reminder is being edited they are offered as empty fields.
+  const showNotes = expanded || item.notes.trim() !== '';
   const showDue = expanded || item.dueAt !== null;
 
   return (
@@ -145,6 +149,17 @@ export function ItemRow({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      // Tapping a blank part of the row, a label or a button keeps the
+      // cursor where it is, so editing does not end by accident.
+      onMouseDown={(e) => {
+        if (expanded && !(e.target as HTMLElement).closest('input, textarea')) e.preventDefault();
+      }}
+      // Once focus has left the reminder, fold away its empty fields.
+      onBlur={() => {
+        setTimeout(() => {
+          if (!wrap.current?.contains(document.activeElement)) onCollapse();
+        });
+      }}
       onClickCapture={(e) => {
         // The click that ends a swipe, or a tap on an open row, must not
         // toggle the reminder or start editing it.
@@ -233,18 +248,30 @@ export function ItemRow({
           )}
 
           {showDue && (
-            <label className={`item-meta${overdue ? ' overdue' : ''}`}>
-              <span aria-hidden="true">📅</span>
-              {expanded ? (
-                <input
-                  type="date"
-                  value={item.dueAt ? item.dueAt.slice(0, 10) : ''}
-                  onChange={(e) => onChange({ dueAt: e.target.value || null })}
-                />
-              ) : (
-                <span>{formatDay(item.dueAt!, today)}</span>
+            <div className={`item-meta${overdue ? ' overdue' : ''}`}>
+              <label>
+                <span aria-hidden="true">📅</span>
+                {expanded ? (
+                  <input
+                    type="date"
+                    aria-label="Due date"
+                    value={item.dueAt ? item.dueAt.slice(0, 10) : ''}
+                    onChange={(e) => onChange({ dueAt: e.target.value || null })}
+                  />
+                ) : (
+                  <span>{formatDay(item.dueAt!, today)}</span>
+                )}
+              </label>
+              {expanded && item.dueAt !== null && (
+                <button
+                  className="clear-date"
+                  aria-label="Remove due date"
+                  onClick={() => onChange({ dueAt: null })}
+                >
+                  ✕
+                </button>
               )}
-            </label>
+            </div>
           )}
         </div>
 

@@ -58,7 +58,7 @@ export function ListDetail({
   onMoveItems,
   onReorder,
 }: Props) {
-  const [showCompleted, setShowCompleted] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(true);
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -398,6 +398,7 @@ export function ListDetail({
               setSwipeId((prev) => (open ? item.id : prev === item.id ? null : prev))
             }
             onExpand={() => setExpandedId(item.id)}
+            onCollapse={() => setExpandedId((prev) => (prev === item.id ? null : prev))}
             onEnter={() => addInput.current?.focus()}
             dragging={dragId === item.id}
             onDragStart={(e) => startDrag(item.id, e)}
