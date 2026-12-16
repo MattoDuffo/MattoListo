@@ -258,77 +258,93 @@ export function ListDetail({
             Done
           </button>
         ) : (
-          <Menu label="List options">
-            {(close) => (
-              <>
-                <button
-                  onClick={() => {
-                    setShowCompleted((v) => !v);
-                    close();
-                  }}
-                >
-                  {showCompleted ? 'Hide Completed' : 'Show Completed'}
-                  <span style={{ color: 'var(--text-secondary)' }}>{doneCount || ''}</span>
-                </button>
-                <button
-                  disabled={items.length === 0}
-                  onClick={() => {
-                    setSelectMode(true);
-                    close();
-                  }}
-                >
-                  Select Reminders
-                </button>
-                <div className="menu-sep" />
-                <button
-                  disabled={openCount === 0}
-                  onClick={() => {
-                    onSetAllDone(true);
-                    close();
-                  }}
-                >
-                  Mark All as Completed
-                </button>
-                <button
-                  disabled={doneCount === 0}
-                  onClick={() => {
-                    onSetAllDone(false);
-                    setShowCompleted(true);
-                    close();
-                  }}
-                >
-                  Mark All as Incomplete
-                </button>
-                <div className="menu-sep" />
-                <button
-                  onClick={() => {
-                    onExport();
-                    close();
-                  }}
-                >
-                  Export List…
-                </button>
-                <button
-                  onClick={() => {
-                    onEditList();
-                    close();
-                  }}
-                >
-                  List Info…
-                </button>
-                <div className="menu-sep" />
-                <button
-                  className="danger"
-                  onClick={() => {
-                    onDeleteList();
-                    close();
-                  }}
-                >
-                  Delete List
-                </button>
-              </>
-            )}
-          </Menu>
+          <>
+            <button
+              className="icon-button add-button"
+              aria-label="Add a reminder"
+              title="Add a reminder"
+              // Focus straight from the tap, so phones open the keyboard.
+              onClick={() => {
+                const input = addInput.current;
+                if (!input) return;
+                input.focus({ preventScroll: true });
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+            <Menu label="List options">
+              {(close) => (
+                <>
+                  <button
+                    onClick={() => {
+                      setShowCompleted((v) => !v);
+                      close();
+                    }}
+                  >
+                    {showCompleted ? 'Hide Completed' : 'Show Completed'}
+                    <span style={{ color: 'var(--text-secondary)' }}>{doneCount || ''}</span>
+                  </button>
+                  <button
+                    disabled={items.length === 0}
+                    onClick={() => {
+                      setSelectMode(true);
+                      close();
+                    }}
+                  >
+                    Select Reminders
+                  </button>
+                  <div className="menu-sep" />
+                  <button
+                    disabled={openCount === 0}
+                    onClick={() => {
+                      onSetAllDone(true);
+                      close();
+                    }}
+                  >
+                    Mark All as Completed
+                  </button>
+                  <button
+                    disabled={doneCount === 0}
+                    onClick={() => {
+                      onSetAllDone(false);
+                      setShowCompleted(true);
+                      close();
+                    }}
+                  >
+                    Mark All as Incomplete
+                  </button>
+                  <div className="menu-sep" />
+                  <button
+                    onClick={() => {
+                      onExport();
+                      close();
+                    }}
+                  >
+                    Export List…
+                  </button>
+                  <button
+                    onClick={() => {
+                      onEditList();
+                      close();
+                    }}
+                  >
+                    List Info…
+                  </button>
+                  <div className="menu-sep" />
+                  <button
+                    className="danger"
+                    onClick={() => {
+                      onDeleteList();
+                      close();
+                    }}
+                  >
+                    Delete List
+                  </button>
+                </>
+              )}
+            </Menu>
+          </>
         )}
       </div>
 
