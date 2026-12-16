@@ -552,6 +552,12 @@ textarea {
   font-size: 19px;
 }
 
+.add-button {
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1;
+}
+
 .icon-button:hover {
   background: var(--fill);
 }
