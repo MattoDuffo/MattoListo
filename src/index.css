@@ -429,6 +429,11 @@ textarea {
   touch-action: pan-y;
 }
 
+.item-swipe.moving-down {
+  z-index: 1;
+  background: var(--bg-elevated);
+}
+
 .item-swipe.swiping {
   overflow: hidden;
 }

@@ -1,4 +1,11 @@
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { colorVar } from '../lib/colors';
 import type { Item, List } from '../lib/types';
 import { Confirm } from './Confirm';
@@ -15,7 +22,10 @@ interface Props {
   onDeleteList: () => void;
   onExport: () => void;
   onAddItem: (title: string) => string | null;
-  onUpdateItem: (id: string, patch: Partial<Pick<Item, 'title' | 'notes' | 'dueAt' | 'done'>>) => void;
+  onUpdateItem: (
+    id: string,
+    patch: Partial<Pick<Item, 'title' | 'notes' | 'dueAt' | 'done'>>,
+  ) => void;
   onDeleteItems: (ids: string[]) => void;
   onSetAllDone: (done: boolean) => void;
   onSetDoneFor: (ids: string[], done: boolean) => void;
@@ -61,16 +71,48 @@ export function ListDetail({
   const addInput = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLDivElement>(null);
 
+  // A reminder that was just ticked off stays where it is for a moment before
+  // it moves down (or out of sight), so the change is easy to follow.
+  const [settling, setSettling] = useState<Set<string>>(() => new Set());
+  const settleTimers = useRef(new Map<string, number>());
+  useEffect(() => {
+    const timers = settleTimers.current;
+    return () => timers.forEach((t) => clearTimeout(t));
+  }, []);
+
+  const settle = (id: string, done: boolean) => {
+    clearTimeout(settleTimers.current.get(id));
+    settleTimers.current.delete(id);
+    setSettling((prev) => {
+      const next = new Set(prev);
+      if (done) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    if (!done) return;
+    settleTimers.current.set(
+      id,
+      window.setTimeout(() => {
+        settleTimers.current.delete(id);
+        setSettling((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      }, SETTLE_DELAY),
+    );
+  };
+
   // Completed reminders always sit below the open ones, most recently
   // completed last.
   const visible = useMemo(() => {
-    const open = items.filter((i) => !i.done);
+    const open = items.filter((i) => !i.done || settling.has(i.id));
     if (!showCompleted) return open;
     const done = items
-      .filter((i) => i.done)
+      .filter((i) => i.done && !settling.has(i.id))
       .sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0));
     return [...open, ...done];
-  }, [items, showCompleted]);
+  }, [items, showCompleted, settling]);
 
   // While a drag is in flight the preview order drives the list; the store is
   // only written once the pointer is released.
@@ -80,6 +122,51 @@ export function ListDetail({
     const ordered = preview.map((id) => byId.get(id)).filter((i) => i !== undefined);
     return ordered.length === visible.length ? ordered : visible;
   }, [preview, visible]);
+
+  // When rows change places, slide each one from where it was to where it is
+  // now instead of letting it jump.
+  const lastTops = useRef(new Map<string, number>());
+  const lastOrder = useRef('');
+  useLayoutEffect(() => {
+    const container = rows.current;
+    if (!container) return;
+    const elements = Array.from(container.querySelectorAll<HTMLElement>('[data-item-id]'));
+    const base = container.getBoundingClientRect().top;
+    const tops = new Map<string, number>();
+    for (const el of elements) {
+      // Measure where the row really sits, ignoring a slide still in flight.
+      const shift = el.style.transform;
+      el.style.transform = '';
+      tops.set(el.dataset.itemId!, el.getBoundingClientRect().top - base);
+      el.style.transform = shift;
+    }
+    const order = elements.map((el) => el.dataset.itemId).join(',');
+    const reorder = order !== lastOrder.current && lastOrder.current !== '' && !dragId;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reorder && !reduce) {
+      for (const el of elements) {
+        const before = lastTops.current.get(el.dataset.itemId!);
+        const delta = before === undefined ? 0 : before - tops.get(el.dataset.itemId!)!;
+        if (!delta) continue;
+        el.style.transition = 'none';
+        el.style.transform = `translateY(${delta}px)`;
+        // A row heading down passes over the others, so it stays on top.
+        el.classList.toggle('moving-down', delta < 0);
+        void el.offsetHeight; // commit the starting position before animating
+        el.style.transition = `transform ${MOVE_DURATION}ms ease`;
+        el.style.transform = '';
+        el.addEventListener('transitionend', function done(event: TransitionEvent) {
+          // Ignore transitions inside the row, such as a swipe sliding shut.
+          if (event.target !== el) return;
+          el.style.transition = '';
+          el.classList.remove('moving-down');
+          el.removeEventListener('transitionend', done);
+        });
+      }
+    }
+    lastTops.current = tops;
+    lastOrder.current = order;
+  });
 
   const startDrag = (id: string, event: ReactPointerEvent) => {
     if (selectMode) return;
@@ -284,7 +371,10 @@ export function ListDetail({
                 prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id],
               )
             }
-            onToggleDone={() => onUpdateItem(item.id, { done: !item.done })}
+            onToggleDone={() => {
+              settle(item.id, !item.done);
+              onUpdateItem(item.id, { done: !item.done });
+            }}
             onChange={(patch) => onUpdateItem(item.id, patch)}
             onDelete={() => onDeleteItems([item.id])}
             swipeOpen={swipeId === item.id && !selectMode}
@@ -332,9 +422,7 @@ export function ListDetail({
             <button
               className="text-button"
               disabled={visible.length === 0}
-              onClick={() =>
-                setSelected(allVisibleSelected ? [] : visible.map((i) => i.id))
-              }
+              onClick={() => setSelected(allVisibleSelected ? [] : visible.map((i) => i.id))}
             >
               {allVisibleSelected ? 'Deselect All' : 'Select All'}
             </button>
@@ -430,3 +518,8 @@ export function ListDetail({
     </div>
   );
 }
+
+/** How long a just-completed reminder stays in place before moving down. */
+const SETTLE_DELAY = 200;
+/** How long rows take to slide into their new places. */
+const MOVE_DURATION = 300;
