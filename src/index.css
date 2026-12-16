@@ -424,18 +424,55 @@ textarea {
   color: var(--c-red);
 }
 
-.item-delete {
-  flex: none;
-  color: var(--text-tertiary);
-  font-size: 18px;
-  padding: 0 4px;
-  opacity: 0;
-  transition: opacity 0.12s ease;
+.item-swipe {
+  position: relative;
+  touch-action: pan-y;
 }
 
-.item:hover .item-delete,
-.item:focus-within .item-delete {
-  opacity: 1;
+.item-swipe.swiping {
+  overflow: hidden;
+}
+
+.item-swipe > .item {
+  position: relative;
+  transition: transform 0.22s ease;
+}
+
+.item-swipe.swiping > .item {
+  background: var(--bg-elevated);
+}
+
+.item-swipe > .item[data-dragging-x] {
+  transition: none;
+}
+
+.item-swipe.removing {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.swipe-delete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  min-width: 0;
+  background: var(--c-red);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  transition: width 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.swipe-delete span {
+  flex: none;
+  width: 88px;
+  text-align: center;
 }
 
 .add-row {

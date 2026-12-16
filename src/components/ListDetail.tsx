@@ -55,6 +55,7 @@ export function ListDetail({
   const [moving, setMoving] = useState(false);
   const [draft, setDraft] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
+  const [swipeId, setSwipeId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [preview, setPreview] = useState<string[] | null>(null);
   const addInput = useRef<HTMLInputElement>(null);
@@ -285,7 +286,11 @@ export function ListDetail({
             }
             onToggleDone={() => onUpdateItem(item.id, { done: !item.done })}
             onChange={(patch) => onUpdateItem(item.id, patch)}
-            onDelete={() => requestDelete([item.id])}
+            onDelete={() => onDeleteItems([item.id])}
+            swipeOpen={swipeId === item.id && !selectMode}
+            onSwipeOpen={(open) =>
+              setSwipeId((prev) => (open ? item.id : prev === item.id ? null : prev))
+            }
             onExpand={() => setExpandedId(item.id)}
             onEnter={() => addInput.current?.focus()}
             dragging={dragId === item.id}
