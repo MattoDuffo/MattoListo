@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { oneLine, useAutoGrow } from '../lib/autogrow';
 import { formatDay, useToday } from '../lib/date';
 import type { Item } from '../lib/types';
 
@@ -42,14 +43,11 @@ export function ItemRow({
   onNudge,
 }: Props) {
   const notes = useRef<HTMLTextAreaElement>(null);
+  const title = useRef<HTMLTextAreaElement>(null);
   const today = useToday();
 
-  useEffect(() => {
-    const el = notes.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [item.notes, expanded]);
+  useAutoGrow(notes, `${expanded}${item.notes}`);
+  useAutoGrow(title, item.title);
 
   // ---- swipe left to reveal Delete ----
   const wrap = useRef<HTMLDivElement>(null);
@@ -218,10 +216,12 @@ export function ItemRow({
         </button>
 
         <div className="item-body">
-          <input
+          <textarea
+            ref={title}
             className="item-title"
+            rows={1}
             value={item.title}
-            onChange={(e) => onChange({ title: e.target.value })}
+            onChange={(e) => onChange({ title: oneLine(e.target.value) })}
             onFocus={onExpand}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {

@@ -393,9 +393,15 @@ textarea {
   gap: 2px;
 }
 
-.item-title {
+.item-title,
+.add-input {
+  display: block;
   width: 100%;
   padding: 0;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  overflow-wrap: anywhere;
 }
 
 .item.done .item-title {
