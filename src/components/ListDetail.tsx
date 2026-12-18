@@ -6,6 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { oneLine, useAutoGrow } from '../lib/autogrow';
 import { colorVar } from '../lib/colors';
 import type { Item, List } from '../lib/types';
 import { Confirm } from './Confirm';
@@ -68,7 +69,8 @@ export function ListDetail({
   const [swipeId, setSwipeId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
   const [preview, setPreview] = useState<string[] | null>(null);
-  const addInput = useRef<HTMLInputElement>(null);
+  const addInput = useRef<HTMLTextAreaElement>(null);
+  useAutoGrow(addInput, draft);
   const rows = useRef<HTMLDivElement>(null);
 
   // A reminder that was just ticked off stays where it is for a moment before
@@ -417,14 +419,18 @@ export function ListDetail({
         {!selectMode && (
           <div className="add-row">
             <span className="circle" style={{ color: colorVar(list.color) }} aria-hidden="true" />
-            <input
+            <textarea
               ref={addInput}
               className="add-input"
+              rows={1}
               placeholder="Add a reminder"
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => setDraft(oneLine(e.target.value))}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') commitDraft();
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitDraft();
+                }
                 if (e.key === 'Escape') setDraft('');
               }}
               onBlur={() => draft.trim() && commitDraft()}
